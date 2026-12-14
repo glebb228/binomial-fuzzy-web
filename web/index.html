@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Биномиальные нечёткие величины</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/plot.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/" aria-label="Биномиальные нечёткие величины, главная">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Биномиальная лаборатория</span>
+      </a>
+      <nav class="tabs" aria-label="Разделы работы">
+        <button type="button" class="tab is-active" data-page="operations" aria-controls="operations" aria-current="page">Величины и операции</button>
+        <button type="button" class="tab" data-page="clustering" aria-controls="clustering">Кластеризация</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="operations">
+      <div class="intro">
+        <div>
+          <h1>Биномиальные величины</h1>
+          <p class="lede">Задай число испытаний и вероятность успеха. Изучи α-срезы и операции над величинами.</p>
+        </div>
+        <div class="formula" role="group" aria-label="Формула принадлежности">
+          <span>μ(k) = P(X = k) / max P(X = j)</span>
+          <small>P(X = k) = C(n, k) p<sup>k</sup>(1 − p)<sup>n−k</sup>, k = 0, …, n.</small>
+        </div>
+      </div>
+      <div class="workspace">
+        <aside class="control-stack">
+          <form id="pairForm" class="card controls">
+            <h2>Параметры</h2>
+            <div class="fields">
+              <label class="field"><span><i class="swatch a"></i> Испытания n для A</span>
+                <input id="nA" type="number" min="1" max="200" step="1" value="10" required aria-describedby="parameterHint">
+              </label>
+              <label class="field"><span><i class="swatch b"></i> Испытания n для B</span>
+                <input id="nB" type="number" min="1" max="200" step="1" value="14" required aria-describedby="parameterHint">
+              </label>
+            </div>
+            <div class="fields">
+              <label class="field"><span><i class="swatch a"></i> Вероятность p для A</span>
+                <input id="pA" inputmode="decimal" value="0,3" required aria-describedby="parameterHint">
+              </label>
+              <label class="field"><span><i class="swatch b"></i> Вероятность p для B</span>
+                <input id="pB" inputmode="decimal" value="0,55" required aria-describedby="parameterHint">
+              </label>
+            </div>
+            <p class="field-note" id="parameterHint">n — целое от 1 до 200. p — вероятность успеха за одну попытку, от 0 до 1.</p>
+            <label class="field"><span>Уровень сечения α₁</span>
+              <input id="alphaCut" inputmode="decimal" value="0,2" placeholder="Например, 0,2" aria-describedby="alphaHint">
+            </label>
+            <p class="field-note" id="alphaHint">Введи 0 &lt; α₁ ≤ 1 или настрой уровень ползунком над графиком.</p>
+            <button type="submit" class="button primary wide">Показать A и B</button>
+            <button type="button" id="randomPair" class="button secondary wide">Новые случайные A и B</button>
+            <hr>
+            <fieldset>
+              <legend>Действие над A и B</legend>
+              <div class="segmented" id="operationButtons" role="group" aria-label="Арифметическое действие">
+                <button type="button" aria-pressed="true" data-op="+" title="Сложение">+</button>
+                <button type="button" aria-pressed="false" data-op="-" title="Вычитание">−</button>
+                <button type="button" aria-pressed="false" data-op="*" title="Умножение">×</button>
+                <button type="button" aria-pressed="false" data-op="/" title="Деление">÷</button>
+              </div>
+            </fieldset>
+            <button type="button" id="calculate" class="button secondary wide">Вычислить A + B</button>
+            <button type="button" id="compare" class="button secondary wide">Сравнить A и B</button>
+            <p class="status" id="operationStatus" role="status" hidden></p>
+          </form>
+        </aside>
+        <div class="results">
+          <article class="card plot-card">
+            <div class="card-header">
+              <div>
+                <h2 id="operationTitle">Графики A и B</h2>
+                <p id="operationCaption">Высота каждой палочки показывает принадлежность μ(x).</p>
+              </div>
+              <div class="chart-toolbar" id="operationTools" role="group" aria-label="Масштаб графика"></div>
+            </div>
+            <div class="cut-slider-control">
+              <label class="inline-label" for="alphaCutSlider">Уровень сечения α₁</label>
+              <input id="alphaCutSlider" class="cut-slider" type="range"
+                min="0.001" max="1" step="0.001" value="0.2" aria-describedby="alphaCutSliderHint">
+              <p class="field-note" id="alphaCutSliderHint">Закрашенная часть над линией показывает, где μ(x) ≥ α₁. Ширина среза — расстояние между его границами по оси x.</p>
+            </div>
+            <div id="operationPlot" class="plot"></div>
+            <div id="operationLegend" class="plot-footer"></div>
+          </article>
+          <details class="card details" id="operationDetails">
+            <summary><span>Таблицы принадлежности</span><span id="operationPointCount" class="summary-note"></span></summary>
+            <div id="operationTable" class="details-body table-grid"></div>
+          </details>
+          <details class="card details" id="comparisonDetails" hidden>
+            <summary><span>Как сравниваются A и B</span></summary>
+            <div id="comparisonTable" class="details-body"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="clustering" hidden>
+      <div class="intro">
+        <div>
+          <h1>Кластеризация</h1>
+          <p class="lede">Сгруппируй биномиальные величины и посмотри, какие функции представляют группы.</p>
+        </div>
+      </div>
+      <div class="workspace">
+        <aside class="control-stack">
+          <form id="generateForm" class="card controls">
+            <h2>Исходный набор</h2>
+            <div class="fields">
+              <label class="field"><span>Величин</span>
+                <input id="count" name="count" type="number" min="100" max="300" step="1" value="150" required>
+              </label>
+              <label class="field"><span>Ключ (seed)</span>
+                <input id="seed" name="seed" inputmode="numeric" placeholder="случайный">
+              </label>
+            </div>
+            <details class="range-options">
+              <summary>Диапазоны генерации</summary>
+              <div class="fields">
+                <label class="field"><span>n от</span><input id="nMin" type="number" min="1" max="200" step="1" value="5" required></label>
+                <label class="field"><span>n до</span><input id="nMax" type="number" min="1" max="200" step="1" value="20" required></label>
+                <label class="field"><span>p от</span><input id="pMin" inputmode="decimal" value="0,1" required></label>
+                <label class="field"><span>p до</span><input id="pMax" inputmode="decimal" value="0,9" required></label>
+              </div>
+            </details>
+            <p class="field-note">Ключ позволяет повторить тот же случайный набор.</p>
+            <button type="submit" class="button primary wide">Создать набор</button>
+            <p class="status" id="generationStatus" role="status" hidden></p>
+          </form>
+
+          <details class="card details" id="subsetCard" hidden>
+            <summary><span>Подмножество по α</span></summary>
+            <form class="details-body" id="subsetForm">
+              <fieldset>
+                <legend class="sr-only">Вид подмножества</legend>
+                <div class="choice-stack">
+                  <label class="choice">
+                    <input type="radio" name="subsetKind" value="members" checked>
+                    <span><strong>Отбор величин при x</strong><small>Оставляем целиком величины с μ(x) ≥ α.</small></span>
+                  </label>
+                  <label class="choice">
+                    <input type="radio" name="subsetKind" value="trim">
+                    <span><strong>Обрезка функций по α</strong><small>В каждой функции оставляем точки с μ ≥ α.</small></span>
+                  </label>
+                  <label class="choice">
+                    <input type="radio" name="subsetKind" value="width">
+                    <span><strong>Отбор по ширине α-среза</strong><small>Сравниваем ширину каждого среза с самым широким.</small></span>
+                  </label>
+                </div>
+                <div class="fields">
+                  <label class="field" id="subsetXField"><span>Целое x</span>
+                    <input id="subsetX" type="number" min="0" max="200" step="1" value="2" required>
+                  </label>
+                  <label class="field"><span id="subsetAlphaLabel">Уровень α</span>
+                    <input id="subsetAlpha" inputmode="decimal" value="0.1" required>
+                  </label>
+                  <label class="field" id="subsetWidthField" hidden><span>Порог ширины α₂</span>
+                    <input id="subsetWidth" inputmode="decimal" value="0.7" disabled required aria-describedby="subsetWidthHint">
+                  </label>
+                </div>
+                <p class="field-note">Применяется к исходному набору. Уровень больше 0 и до 1.</p>
+                <p class="field-note" id="subsetWidthHint" hidden>α₁ задаёт высоту среза. Порог α₂ от 0 до 1 задаёт минимальную долю от максимальной ширины среза в наборе.</p>
+                <button type="submit" class="button secondary wide">Выделить подмножество</button>
+                <button type="button" class="button secondary wide" id="restoreDataset" disabled>Вернуть исходный набор</button>
+              </fieldset>
+              <p class="status" id="subsetStatus" role="status" hidden></p>
+            </form>
+          </details>
+
+          <form id="clusterForm" class="card controls">
+            <h2>Правило разбиения</h2>
+            <fieldset id="clusterInputs" disabled>
+              <legend class="sr-only">Режим кластеризации</legend>
+              <div class="choice-stack">
+                <label class="choice">
+                  <input type="radio" name="mode" value="k" checked>
+                  <span><strong>По числу кластеров (K-медоиды)</strong><small>Задаёшь, сколько групп получить.</small></span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="mode" value="threshold">
+                  <span><strong>По порогу расстояния</strong><small>Все пары внутри группы должны уложиться в порог.</small></span>
+                </label>
+              </div>
+              <label class="field" id="thresholdField" hidden><span>Порог расстояния ε</span>
+                <input id="threshold" inputmode="decimal" value="0.1" disabled required>
+              </label>
+              <label class="field" id="groupCountField"><span>Число кластеров</span>
+                <input id="groupCount" type="number" min="1" max="20" step="1" value="3" required>
+              </label>
+              <button type="submit" class="button primary wide">Разделить на группы</button>
+            </fieldset>
+            <p class="status" id="clusterStatus" role="status">Сначала создай набор.</p>
+          </form>
+        </aside>
+
+        <div class="results">
+          <article class="card plot-card">
+            <div class="card-header">
+              <div>
+                <h2 id="clusterTitle">Карта набора</h2>
+                <p id="clusterCaption">Каждая точка на карте будет отдельной нечёткой величиной.</p>
+              </div>
+              <div class="chart-toolbar" id="clusterTools" role="group" aria-label="Масштаб карты"></div>
+            </div>
+            <div id="clusterMetrics" class="metric-strip" hidden></div>
+            <label id="clusterViewRow" class="cluster-filter" hidden>
+              <span class="inline-label">На графике</span><select id="clusterView" class="select" disabled></select>
+            </label>
+            <label id="lineGroupRow" class="cluster-filter" hidden>
+              <span class="inline-label">Какие группы показать</span>
+              <select id="lineGroup" class="select"></select>
+            </label>
+            <label id="mapAxesRow" class="cluster-filter" hidden>
+              <span class="inline-label">Оси карты</span>
+              <select id="mapAxes" class="select">
+                <option value="parameters">Испытания n и вероятность p</option>
+                <option value="moments">Среднее np и разброс σ</option>
+              </select>
+            </label>
+            <div class="cut-slider-control" id="groupCutControl" hidden>
+              <div class="cut-slider-heading">
+                <label for="groupCutSlider" id="groupCutLabel">Уровень сечения функций группы α</label>
+                <output id="groupCutValue" for="groupCutSlider"></output>
+              </div>
+              <input id="groupCutSlider" class="cut-slider" type="range"
+                min="0.001" max="1" step="0.001" value="0.2" aria-describedby="groupCutHint">
+              <p class="field-note" id="groupCutHint">Ползунок меняет срез на графике выбранных функций. Состав группы сохраняется.</p>
+            </div>
+            <div id="clusterPlot" class="plot">
+              <div class="empty">
+                <span class="empty-icon" aria-hidden="true">⌁</span>
+                <strong>Набор пока пуст</strong>
+                <span>Нажми «Создать набор», чтобы увидеть исходные величины.</span>
+              </div>
+            </div>
+            <div id="clusterLegend" class="plot-footer" hidden></div>
+          </article>
+          <details class="card details" id="clusterProcess" hidden>
+            <summary><span>Как получились группы</span></summary>
+            <div class="details-body" id="clusterProcessBody"></div>
+          </details>
+          <details class="card details" id="clusterDetails" hidden>
+            <summary><span id="clusterTableTitle">Величины набора</span><span class="summary-note" id="clusterTableCount"></span></summary>
+            <div class="details-body" id="clusterTable"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>Биномиальная функция принадлежности</span>
+    <div class="footer-links">
+      <a href="/api/log">Скачать журнал</a>
+      <a href="/README.md" id="readmeLink">Описание проекта и теория</a>
+    </div>
+  </footer>
+</body>
+</html>
